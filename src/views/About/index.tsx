@@ -8,7 +8,7 @@ I usually like to play around with Linux and STM32 / Arduino and some gadgets. I
 
 Finally, I hope this blog can bring you some joy and you can find something useful here.
 
-![My GitHub Illustrations](https://github-readme-stats.vercel.app/api?username=bclswl0827&show_icons=true&bg_color=ffffff&border_color=d0d7de&hide_title=true&disable_animations=true&include_all_commits=true&count_private=true&role=OWNER,COLLABORATOR,ORGANIZATION_MEMBER)
+![My GitHub Illustrations](https://github-stats-extended.vercel.app/api?username=bclswl0827&show_icons=true&bg_color=ffffff&border_color=d0d7de&hide_title=true&disable_animations=true&include_all_commits=true&count_private=true&role=OWNER,COLLABORATOR,ORGANIZATION_MEMBER)
 
 *In order to prevent me from being invited to have coffee with them again, any traffic from China has been blocked now.*
 `;

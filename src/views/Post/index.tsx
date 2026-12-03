@@ -1,16 +1,22 @@
 import { mdiClockCheck, mdiClockEdit, mdiTypewriter } from '@mdi/js';
 import Icon from '@mdi/react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 
 import { Error } from '../../components/Error';
 import { Markdown } from '../../components/Markdown';
+import { TableOfContents } from '../../components/TableOfContents';
 import { GlobalConfig } from '../../config/global';
 import { IBlogPostData } from '../../config/post';
 import { getTimeString } from '../../helpers/utils/getTimeString';
+import { collectHeadings, TocHeading } from '../../helpers/utils/toc';
 
 const Post = () => {
     const [error, setError] = useState('');
+    const [headings, setHeadings] = useState<TocHeading[]>([]);
+    const [activeId, setActiveId] = useState('');
+    const articleRef = useRef<HTMLDivElement>(null);
+    const scrollLockRef = useRef<number>(0);
     const [postData, setPostData] = useState<IBlogPostData>({
         title: '',
         created_at: 0,
@@ -21,7 +27,14 @@ const Post = () => {
     const getPostData = async (article: string) => {
         setError('');
         try {
-            const res = await fetch(`/data/${article}.json`);
+            const postHashes = process.env.__POST_HASHES__ as unknown as Record<string, string>;
+            const version = postHashes[article];
+            const url = version ? `/data/${article}.json?v=${version}` : `/data/${article}.json`;
+            const res = await fetch(url);
+            if (!res.ok) {
+                setError(`HTTP ${res.status}`);
+                return;
+            }
             setPostData(await res.json());
         } catch (err: unknown) {
             setError(String(err));
@@ -103,6 +116,82 @@ const Post = () => {
         }
     }, [postData.content]);
 
+    // Extract article headings for table of contents and track active section on scroll
+    useEffect(() => {
+        if (!postData.content || !articleRef.current) {
+            setHeadings([]);
+            setActiveId('');
+            return;
+        }
+
+        const extracted = collectHeadings(articleRef.current);
+        setHeadings(extracted);
+        if (extracted.length === 0) {
+            setActiveId('');
+            return;
+        }
+
+        let frame = 0;
+        const updateActive = () => {
+            frame = 0;
+            if (Date.now() < scrollLockRef.current) {
+                return;
+            }
+            const atBottom =
+                window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+            if (atBottom) {
+                setActiveId(extracted[extracted.length - 1].id);
+                return;
+            }
+            let current = extracted[0].id;
+            for (const item of extracted) {
+                const el = document.getElementById(item.id);
+                if (el && el.getBoundingClientRect().top <= 100) {
+                    current = item.id;
+                }
+            }
+            setActiveId((prev) => (prev === current ? prev : current));
+        };
+
+        const onScroll = () => {
+            if (!frame) {
+                frame = window.requestAnimationFrame(updateActive);
+            }
+        };
+
+        const onScrollEnd = () => {
+            scrollLockRef.current = 0;
+        };
+
+        updateActive();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+        window.addEventListener('scrollend', onScrollEnd, { passive: true });
+        return () => {
+            if (frame) {
+                window.cancelAnimationFrame(frame);
+            }
+            window.removeEventListener('scroll', onScroll);
+            window.removeEventListener('resize', onScroll);
+            window.removeEventListener('scrollend', onScrollEnd);
+        };
+    }, [postData.content]);
+
+    const handleSelectHeading = useCallback((id: string) => {
+        const target = document.getElementById(id);
+        if (!target) {
+            return;
+        }
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 24);
+        scrollLockRef.current = prefersReducedMotion ? 0 : Date.now() + 700;
+        setActiveId(id);
+        window.scrollTo({
+            top,
+            behavior: prefersReducedMotion ? 'auto' : 'smooth'
+        });
+    }, []);
+
     return !error.length ? (
         <div className="space-y-4">
             <h1>{postData.title || 'Loading...'}</h1>
@@ -126,8 +215,28 @@ const Post = () => {
                         </div>
                     </div>
 
-                    <div className="py-4">
-                        <Markdown>{postData.content}</Markdown>
+                    <div className="xl:hidden">
+                        <TableOfContents
+                            headings={headings}
+                            activeId={activeId}
+                            onSelect={handleSelectHeading}
+                            variant="inline"
+                        />
+                    </div>
+
+                    <div className="relative py-4">
+                        <div ref={articleRef}>
+                            <Markdown>{postData.content}</Markdown>
+                        </div>
+
+                        <aside className="hidden xl:absolute xl:bottom-4 xl:left-[calc(100%+2rem)] xl:top-4 xl:block xl:w-52">
+                            <TableOfContents
+                                headings={headings}
+                                activeId={activeId}
+                                onSelect={handleSelectHeading}
+                                variant="sidebar"
+                            />
+                        </aside>
                     </div>
 
                     <div id="utterances-container" className="w-full" />
@@ -138,8 +247,8 @@ const Post = () => {
         <Error
             code={404}
             debug={error}
-            heading={'404'}
-            content={'Resource not found'}
+            heading={'Post Not Found'}
+            content={'The requested post could not be found.'}
             action={{ onClick: () => window.history.back(), label: 'Go back' }}
         />
     );

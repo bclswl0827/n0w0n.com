@@ -5,6 +5,7 @@ export interface IBlogPostSummary {
     slug: string;
     summary: string;
     words: number;
+    hash: string;
 }
 
 export interface IBlogPostData {

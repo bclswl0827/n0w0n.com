@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { Feed } from 'feed';
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
@@ -51,7 +52,7 @@ const handleBlogPosts = () => {
         link: `${getProtocolPrefix(GlobalConfig.site_settings.https)}${
             GlobalConfig.site_settings.domain
         }${GlobalConfig.site_settings.base}`,
-        copyright: GlobalConfig.site_settings.tos,
+        copyright: GlobalConfig.site_settings.copyright,
         image: GlobalConfig.author_settings.avatar,
         generator: GlobalConfig.site_settings.title,
         author: { name: GlobalConfig.author_settings.name },
@@ -114,6 +115,8 @@ const handleBlogPosts = () => {
                 )
             );
 
+            const contentHash = createHash('sha256').update(rawText).digest('hex').slice(0, 8);
+
             mkdirSync(resolve(__dirname, './public/data'), { recursive: true });
             writeFileSync(
                 resolve(__dirname, './public/data', `${uniqueId}.json`),
@@ -132,7 +135,8 @@ const handleBlogPosts = () => {
                 updated_at: modifiedDate.getTime(),
                 slug: uniqueId,
                 summary: summary,
-                words: rawText.length
+                words: rawText.length,
+                hash: contentHash
             };
         })
         .sort((a, b) => b.created_at - a.created_at);
@@ -151,9 +155,12 @@ module.exports = {
     eslint: { enable: false },
     webpack: {
         configure: (webpackConfig: Configuration) => {
+            const posts = handleBlogPosts();
+            const postHashes = Object.fromEntries(posts.map(({ slug, hash }) => [slug, hash]));
             webpackConfig.plugins?.push(
                 new DefinePlugin({
-                    'process.env.__POSTS__': JSON.stringify(handleBlogPosts())
+                    'process.env.__POSTS__': JSON.stringify(posts),
+                    'process.env.__POST_HASHES__': JSON.stringify(postHashes)
                 })
             );
 

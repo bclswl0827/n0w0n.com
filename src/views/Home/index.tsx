@@ -6,8 +6,8 @@ import { GlobalConfig } from '../../config/global';
 import { IBlogPostSummary } from '../../config/post';
 import { getTimeString } from '../../helpers/utils/getTimeString';
 
-const POSTS_PER_PAGE = 5;
 const Home = () => {
+    const { posts_per_page: postsPerPage } = GlobalConfig.site_settings;
     const { name, avatar, description, links } = GlobalConfig.author_settings;
     const posts = process.env.__POSTS__ as unknown as IBlogPostSummary[];
     const [params, setParams] = useSearchParams();
@@ -21,7 +21,7 @@ const Home = () => {
         }
         setParams(updated);
     };
-    const pages = Math.ceil(posts.length / POSTS_PER_PAGE);
+    const pages = Math.ceil(posts.length / postsPerPage);
     const page = Math.max(1, Math.min(requestedPage, pages));
     return (
         <>
@@ -46,7 +46,7 @@ const Home = () => {
                 </div>
             </header>
             <h2 className="section-label">Latest posts</h2>
-            {posts.slice((page - 1) * POSTS_PER_PAGE, page * POSTS_PER_PAGE).map((post) => (
+            {posts.slice((page - 1) * postsPerPage, page * postsPerPage).map((post) => (
                 <article className="entry" key={post.slug}>
                     <h2>
                         <Link to={`/post/${post.slug}`}>{post.title}</Link>

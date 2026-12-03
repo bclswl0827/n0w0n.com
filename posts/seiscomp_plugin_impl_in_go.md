@@ -374,12 +374,12 @@ The above covers the core code analysis. For establishing the TCP connection, th
 
 I configured the AnyShake Nexus plugin as a data source in SeisComP.
 
-![SeisComP Configuration](https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/1.png)
+![SeisComP Configuration](/assets/seiscomp_plugin_impl_in_go/1.png)
 
 After starting the SeedLink module and checking the logs, it is clear that the system correctly recognizes the data stream coming from the plugin.
 
-![SeedLink Module](https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/2.png)
+![SeedLink Module](/assets/seiscomp_plugin_impl_in_go/2.png)
 
 Opening a terminal and running `scrttv` shows the real-time waveform from the plugin—mission accomplished.
 
-![Realtime Waveform](https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/3.png)
+![Realtime Waveform](/assets/seiscomp_plugin_impl_in_go/3.png)

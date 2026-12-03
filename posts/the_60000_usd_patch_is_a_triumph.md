@@ -11,8 +11,8 @@ The R&D team had previously attempted to address this issue at the application l
 
 Adding to the complexity, the RS485 transceiver chip used in the product was the TPT7487. On this chip, the $\overline{\text{RE}}$ pin is responsible for controlling the chip's mode - either receive or transmit. However, instead of being connected to dedicated DTR pins, the $\overline{\text{RE}}$ pin was wired to several general-purpose GPIO pins on the Compute Module 4 (CM4). Unfortunately, the kernel driver did not configure these GPIOs as DTR pins, further limiting the ability to implement a hardware-based solution for automatic data direction control.
 
-![The general-purpose GPIO pins to RS485 transceiver chips](https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/1.png)
-![The RS485 transceiver schematic](https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/2.png)
+![The general-purpose GPIO pins to RS485 transceiver chips](/assets/the_60000_usd_patch_is_a_triumph/1.png)
+![The RS485 transceiver schematic](/assets/the_60000_usd_patch_is_a_triumph/2.png)
 
 After thorough discussions and evaluations, the team concluded that replacing all affected products was the only viable solution. Despite the significant cost - an estimated $60,000 - the company prioritized customer satisfaction and product reliability. With no better technical solution available, the recall decision was made to uphold the company's reputation and ensure long-term trust from customers.
 
@@ -191,7 +191,7 @@ module_init(module_init_fn);
 module_exit(module_end_fn);
 ```
 
-![Hook loaded](https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/3.png)
+![Hook loaded](/assets/the_60000_usd_patch_is_a_triumph/3.png)
 
 Cheers!
 
@@ -455,7 +455,7 @@ module_exit(module_exit_fn);
 
 ## The Result and Thoughts
 
-![The Kernel Module Solution](https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/4.gif)
+![The Kernel Module Solution](/assets/the_60000_usd_patch_is_a_triumph/4.gif)
 
 After deploying the module and testing extensively across various baud rates, the issue was successfully resolved. There was no need to replace products or recall shipments, saving the company $60,000 and sparing customers from potential inconvenience. Well, the software-level solution proved efficient, effective, and sustainable.
 

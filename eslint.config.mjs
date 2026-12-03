@@ -8,9 +8,9 @@ import importSort from 'eslint-plugin-simple-import-sort';
 export default tseslint.config(
     { ignores: ['build/**', 'public/data/**', 'public/post/**'] },
     { files: ['craco.config.ts'], languageOptions: { globals: globals.node } },
-    // Webpack replaces process.env.__POSTS__ at build time in these two views.
+    // Webpack replaces process.env.__POSTS__ / __POST_HASHES__ at build time in these views.
     {
-        files: ['src/views/{Home,Archive}/index.tsx'],
+        files: ['src/views/{Home,Archive,Post}/index.tsx'],
         languageOptions: { globals: { process: 'readonly' } }
     },
     {

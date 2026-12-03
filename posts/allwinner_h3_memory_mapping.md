@@ -11,7 +11,7 @@ In the original Raspberry Pi implementation for the project, the state of the GP
 
 This article will introduce how I understand the concept of mmap, and how did I analyse the datasheet provided by Allwinner, in the last, I'll provide a complete example of how to use mmap to access GPIO pins in C, Go, and Python.
 
-![Orange Pi One](https://assets.n0w0n.com/allwinner_h3_memory_mapping/1.jpg)
+![Orange Pi One](/assets/allwinner_h3_memory_mapping/1.jpg)
 
 <!-- more -->
 
@@ -619,5 +619,5 @@ if __name__ == "__main__":
 
 Last but not least, we have successfully implemented the memory mapping in the Allwinner H3 platform. It works like magic now!
 
-![GPIO_A21 Blinking LED](https://assets.n0w0n.com/allwinner_h3_memory_mapping/2.gif)
-![Read GPIO_A8 Level](https://assets.n0w0n.com/allwinner_h3_memory_mapping/3.png)
+![GPIO_A21 Blinking LED](/assets/allwinner_h3_memory_mapping/2.gif)
+![Read GPIO_A8 Level](/assets/allwinner_h3_memory_mapping/3.png)

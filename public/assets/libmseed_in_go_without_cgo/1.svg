@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 520" width="780" height="520" role="img" aria-labelledby="title">
+  <title id="title">Median latency to pack or parse one minute of miniSEED</title>
+  <rect x="0.5" y="0.5" width="779" height="519" rx="6" fill="#ffffff" stroke="#d8d7d0"/>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" fill="#252623">
+    <text x="24" y="38" font-size="20" font-weight="600">One minute of waveform data per operation</text>
+    <text x="24" y="60" font-size="13.5" fill="#62635c">Median µs/op · GOMAXPROCS=1 · 5 runs × 10,000 ops · lower is better</text>
+    <rect x="24" y="78" width="13" height="13" rx="2" fill="#336895"/>
+    <text x="44" y="89.5" font-size="13.5">Native C</text>
+    <rect x="154" y="78" width="13" height="13" rx="2" fill="#976021"/>
+    <text x="174" y="89.5" font-size="13.5">Go + cgo</text>
+    <rect x="284" y="78" width="13" height="13" rx="2" fill="#29715a"/>
+    <text x="304" y="89.5" font-size="13.5">Go + wazero (no cgo)</text>
+    <line x1="112.0" y1="112" x2="112.0" y2="464" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="112.0" y="482" font-size="12" fill="#62635c" text-anchor="middle">0 µs</text>
+    <line x1="251.0" y1="112" x2="251.0" y2="464" stroke="#ecebe4" stroke-width="1"/>
+    <text x="251.0" y="482" font-size="12" fill="#62635c" text-anchor="middle">20 µs</text>
+    <line x1="390.0" y1="112" x2="390.0" y2="464" stroke="#ecebe4" stroke-width="1"/>
+    <text x="390.0" y="482" font-size="12" fill="#62635c" text-anchor="middle">40 µs</text>
+    <line x1="529.0" y1="112" x2="529.0" y2="464" stroke="#ecebe4" stroke-width="1"/>
+    <text x="529.0" y="482" font-size="12" fill="#62635c" text-anchor="middle">60 µs</text>
+    <line x1="668.0" y1="112" x2="668.0" y2="464" stroke="#ecebe4" stroke-width="1"/>
+    <text x="668.0" y="482" font-size="12" fill="#62635c" text-anchor="middle">80 µs</text>
+    <text x="24" y="159" font-size="14.5" font-weight="600">Pack v2</text>
+    <rect x="112" y="122" width="100.50" height="16" rx="2" fill="#336895"/>
+    <text x="220.5" y="134.5" font-size="12.5" fill="#252623">14.5 µs</text>
+    <rect x="112" y="144" width="105.40" height="16" rx="2" fill="#976021"/>
+    <text x="225.4" y="156.5" font-size="12.5" fill="#252623">15.2 µs</text>
+    <rect x="112" y="166" width="468.15" height="16" rx="2" fill="#29715a"/>
+    <text x="588.2" y="178.5" font-size="12.5" fill="#252623">67.4 µs (4.7× native)</text>
+    <line x1="24" y1="196" x2="756" y2="196" stroke="#ecebe4" stroke-width="1"/>
+    <text x="24" y="245" font-size="14.5" font-weight="600">Pack v3</text>
+    <rect x="112" y="208" width="122.15" height="16" rx="2" fill="#336895"/>
+    <text x="242.1" y="220.5" font-size="12.5" fill="#252623">17.6 µs</text>
+    <rect x="112" y="230" width="126.50" height="16" rx="2" fill="#976021"/>
+    <text x="246.5" y="242.5" font-size="12.5" fill="#252623">18.2 µs</text>
+    <rect x="112" y="252" width="496.77" height="16" rx="2" fill="#29715a"/>
+    <text x="616.8" y="264.5" font-size="12.5" fill="#252623">71.5 µs (4.1× native)</text>
+    <line x1="24" y1="282" x2="756" y2="282" stroke="#ecebe4" stroke-width="1"/>
+    <text x="24" y="331" font-size="14.5" font-weight="600">Parse v2</text>
+    <rect x="112" y="294" width="60.21" height="16" rx="2" fill="#336895"/>
+    <text x="180.2" y="306.5" font-size="12.5" fill="#252623">8.7 µs</text>
+    <rect x="112" y="316" width="57.20" height="16" rx="2" fill="#976021"/>
+    <text x="177.2" y="328.5" font-size="12.5" fill="#252623">8.2 µs</text>
+    <rect x="112" y="338" width="308.24" height="16" rx="2" fill="#29715a"/>
+    <text x="428.2" y="350.5" font-size="12.5" fill="#252623">44.4 µs (5.1× native)</text>
+    <line x1="24" y1="368" x2="756" y2="368" stroke="#ecebe4" stroke-width="1"/>
+    <text x="24" y="417" font-size="14.5" font-weight="600">Parse v3</text>
+    <rect x="112" y="380" width="55.17" height="16" rx="2" fill="#336895"/>
+    <text x="175.2" y="392.5" font-size="12.5" fill="#252623">7.9 µs</text>
+    <rect x="112" y="402" width="57.43" height="16" rx="2" fill="#976021"/>
+    <text x="177.4" y="414.5" font-size="12.5" fill="#252623">8.3 µs</text>
+    <rect x="112" y="424" width="295.46" height="16" rx="2" fill="#29715a"/>
+    <text x="415.5" y="436.5" font-size="12.5" fill="#252623">42.5 µs (5.4× native)</text>
+    <text x="24" y="506" font-size="12" fill="#62635c">Linux/amd64 · Core i7-1165G7 · Go 1.27.4 · libmseed 3.5.4 · 6,000 int32 samples · Steim-2</text>
+  </g>
+</svg>

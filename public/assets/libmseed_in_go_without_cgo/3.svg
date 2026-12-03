@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 420" width="780" height="420" role="img" aria-labelledby="title">
+  <title id="title">Multi-core throughput scaling for one minute of miniSEED v3</title>
+  <rect x="0.5" y="0.5" width="779" height="419" rx="6" fill="#ffffff" stroke="#d8d7d0"/>
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" fill="#252623">
+    <text x="24" y="38" font-size="20" font-weight="600">Multi-core throughput scaling (1-minute miniSEED v3)</text>
+    <text x="24" y="60" font-size="13.5" fill="#62635c">Median k ops/s (thousands of 1-minute windows per second) · 5 runs × 5,000 ops · higher is better</text>
+    <line x1="24" y1="84" x2="46" y2="84" stroke="#976021" stroke-width="2.5"/>
+    <circle cx="35" cy="84" r="3.5" fill="#976021"/>
+    <text x="54" y="88.5" font-size="13">Go + cgo</text>
+    <line x1="154" y1="84" x2="176" y2="84" stroke="#29715a" stroke-width="2.5"/>
+    <circle cx="165" cy="84" r="3.5" fill="#29715a"/>
+    <text x="184" y="88.5" font-size="13">Go + wazero (1 instance/core)</text>
+    <line x1="399" y1="84" x2="421" y2="84" stroke="#b84a39" stroke-width="2.5" stroke-dasharray="6,4"/>
+    <circle cx="410" cy="84" r="3.5" fill="#b84a39"/>
+    <text x="429" y="88.5" font-size="13">Go + wazero (shared instance)</text>
+    <text x="206.0" y="114" font-size="14.5" font-weight="600" text-anchor="middle">Pack v3</text>
+    <line x1="68" y1="348.0" x2="344" y2="348.0" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="60" y="352.0" font-size="11.5" fill="#62635c" text-anchor="end">0k</text>
+    <line x1="68" y1="298.0" x2="344" y2="298.0" stroke="#ecebe4" stroke-width="1"/>
+    <text x="60" y="302.0" font-size="11.5" fill="#62635c" text-anchor="end">50k</text>
+    <line x1="68" y1="248.0" x2="344" y2="248.0" stroke="#ecebe4" stroke-width="1"/>
+    <text x="60" y="252.0" font-size="11.5" fill="#62635c" text-anchor="end">100k</text>
+    <line x1="68" y1="198.0" x2="344" y2="198.0" stroke="#ecebe4" stroke-width="1"/>
+    <text x="60" y="202.0" font-size="11.5" fill="#62635c" text-anchor="end">150k</text>
+    <line x1="68" y1="148.0" x2="344" y2="148.0" stroke="#ecebe4" stroke-width="1"/>
+    <text x="60" y="152.0" font-size="11.5" fill="#62635c" text-anchor="end">200k</text>
+    <text x="22" y="238.0" font-size="12" fill="#62635c" text-anchor="middle" transform="rotate(-90 22 238.0)">k ops/s</text>
+    <line x1="92.0" y1="348" x2="92.0" y2="353" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="92.0" y="369" font-size="12" fill="#252623" text-anchor="middle">1 core</text>
+    <line x1="192.0" y1="348" x2="192.0" y2="353" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="192.0" y="369" font-size="12" fill="#252623" text-anchor="middle">2 cores</text>
+    <line x1="292.0" y1="348" x2="292.0" y2="353" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="292.0" y="369" font-size="12" fill="#252623" text-anchor="middle">4 cores</text>
+    <polyline fill="none" stroke="#976021" stroke-width="2.5" points="92.0,291.1 192.0,237.1 292.0,163.7"/>
+    <circle cx="92.0" cy="291.1" r="4" fill="#976021" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="92.0" y="282.1" font-size="11.5" fill="#976021" text-anchor="middle">56.9k</text>
+    <circle cx="192.0" cy="237.1" r="4" fill="#976021" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="186.0" y="228.1" font-size="11.5" fill="#976021" text-anchor="end">110.9k</text>
+    <circle cx="292.0" cy="163.7" r="4" fill="#976021" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="300.0" y="167.7" font-size="11.5" font-weight="600" fill="#976021">184.3k (3.2×)</text>
+    <polyline fill="none" stroke="#29715a" stroke-width="2.5" points="92.0,333.6 192.0,321.3 292.0,301.8"/>
+    <circle cx="92.0" cy="333.6" r="4" fill="#29715a" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="92.0" y="324.6" font-size="11.5" fill="#29715a" text-anchor="middle">14.4k</text>
+    <circle cx="192.0" cy="321.3" r="4" fill="#29715a" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="192.0" y="312.3" font-size="11.5" fill="#29715a" text-anchor="middle">26.7k</text>
+    <circle cx="292.0" cy="301.8" r="4" fill="#29715a" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="300.0" y="295.8" font-size="11.5" font-weight="600" fill="#29715a">46.2k (3.2×)</text>
+    <polyline fill="none" stroke="#b84a39" stroke-width="2.5" stroke-dasharray="6,4" points="92.0,333.5 192.0,334.2 292.0,334.3"/>
+    <circle cx="92.0" cy="333.5" r="4" fill="#b84a39" stroke="#ffffff" stroke-width="1.2"/>
+    <circle cx="192.0" cy="334.2" r="4" fill="#b84a39" stroke="#ffffff" stroke-width="1.2"/>
+    <circle cx="292.0" cy="334.3" r="4" fill="#b84a39" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="300.0" y="347.3" font-size="11.5" font-weight="600" fill="#b84a39">13.7k (0.9×)</text>
+    <text x="580.0" y="114" font-size="14.5" font-weight="600" text-anchor="middle">Parse v3</text>
+    <line x1="442" y1="348.0" x2="718" y2="348.0" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="434" y="352.0" font-size="11.5" fill="#62635c" text-anchor="end">0k</text>
+    <line x1="442" y1="299.1" x2="718" y2="299.1" stroke="#ecebe4" stroke-width="1"/>
+    <text x="434" y="303.1" font-size="11.5" fill="#62635c" text-anchor="end">100k</text>
+    <line x1="442" y1="250.2" x2="718" y2="250.2" stroke="#ecebe4" stroke-width="1"/>
+    <text x="434" y="254.2" font-size="11.5" fill="#62635c" text-anchor="end">200k</text>
+    <line x1="442" y1="201.3" x2="718" y2="201.3" stroke="#ecebe4" stroke-width="1"/>
+    <text x="434" y="205.3" font-size="11.5" fill="#62635c" text-anchor="end">300k</text>
+    <line x1="442" y1="152.4" x2="718" y2="152.4" stroke="#ecebe4" stroke-width="1"/>
+    <text x="434" y="156.4" font-size="11.5" fill="#62635c" text-anchor="end">400k</text>
+    <text x="396" y="238.0" font-size="12" fill="#62635c" text-anchor="middle" transform="rotate(-90 396 238.0)">k ops/s</text>
+    <line x1="466.0" y1="348" x2="466.0" y2="353" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="466.0" y="369" font-size="12" fill="#252623" text-anchor="middle">1 core</text>
+    <line x1="566.0" y1="348" x2="566.0" y2="353" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="566.0" y="369" font-size="12" fill="#252623" text-anchor="middle">2 cores</text>
+    <line x1="666.0" y1="348" x2="666.0" y2="353" stroke="#c7c5bc" stroke-width="1"/>
+    <text x="666.0" y="369" font-size="12" fill="#252623" text-anchor="middle">4 cores</text>
+    <polyline fill="none" stroke="#976021" stroke-width="2.5" points="466.0,287.1 566.0,227.1 666.0,150.0"/>
+    <circle cx="466.0" cy="287.1" r="4" fill="#976021" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="466.0" y="278.1" font-size="11.5" fill="#976021" text-anchor="middle">124.7k</text>
+    <circle cx="566.0" cy="227.1" r="4" fill="#976021" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="560.0" y="218.1" font-size="11.5" fill="#976021" text-anchor="end">247.3k</text>
+    <circle cx="666.0" cy="150.0" r="4" fill="#976021" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="674.0" y="154.0" font-size="11.5" font-weight="600" fill="#976021">405.0k (3.2×)</text>
+    <polyline fill="none" stroke="#29715a" stroke-width="2.5" points="466.0,336.3 566.0,326.5 666.0,310.1"/>
+    <circle cx="466.0" cy="336.3" r="4" fill="#29715a" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="466.0" y="327.3" font-size="11.5" fill="#29715a" text-anchor="middle">24.0k</text>
+    <circle cx="566.0" cy="326.5" r="4" fill="#29715a" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="566.0" y="317.5" font-size="11.5" fill="#29715a" text-anchor="middle">44.1k</text>
+    <circle cx="666.0" cy="310.1" r="4" fill="#29715a" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="674.0" y="304.1" font-size="11.5" font-weight="600" fill="#29715a">77.6k (3.2×)</text>
+    <polyline fill="none" stroke="#b84a39" stroke-width="2.5" stroke-dasharray="6,4" points="466.0,336.0 566.0,336.2 666.0,336.4"/>
+    <circle cx="466.0" cy="336.0" r="4" fill="#b84a39" stroke="#ffffff" stroke-width="1.2"/>
+    <circle cx="566.0" cy="336.2" r="4" fill="#b84a39" stroke="#ffffff" stroke-width="1.2"/>
+    <circle cx="666.0" cy="336.4" r="4" fill="#b84a39" stroke="#ffffff" stroke-width="1.2"/>
+    <text x="674.0" y="349.4" font-size="11.5" font-weight="600" fill="#b84a39">23.7k (1.0×)</text>
+    <text x="24" y="406" font-size="12" fill="#62635c">Core i7-1165G7 (4 physical cores) · A shared MiniSEED serializes calls; a per-core pool scales ~3.2×.</text>
+  </g>
+</svg>

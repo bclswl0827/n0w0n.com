@@ -5,8 +5,8 @@ const NotFound = () => {
         <div className="p-8">
             <Error
                 code={404}
-                heading={'404'}
-                content={'Resource not found'}
+                heading={'Page Not Found'}
+                content={'The page you are looking for does not exist.'}
                 action={{
                     onClick: () => window.history.back(),
                     label: 'Go back'

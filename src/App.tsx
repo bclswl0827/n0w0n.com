@@ -9,7 +9,7 @@ import { RouterConfig } from './config/router';
 
 export const App = () => {
     const { name: authorName } = GlobalConfig.author_settings;
-    const { base, title, tos } = GlobalConfig.site_settings;
+    const { base, title, copyright } = GlobalConfig.site_settings;
 
     return (
         <>
@@ -24,7 +24,7 @@ export const App = () => {
                     />
                 </main>
 
-                <Footer author={authorName} tos={tos} />
+                <Footer author={authorName} copyright={copyright} />
             </div>
 
             <Scroller />

@@ -23,9 +23,11 @@ export const Error = ({ code, heading, content, action, debug }: ErrorProps) => 
             <h1 className="text-6xl font-bold tracking-tight text-gray-800 dark:text-gray-200">
                 {code ?? ':-('}
             </h1>
-            <p className="text-lg font-medium text-gray-600 dark:text-gray-500">
-                {heading ?? 'Oops! Something went wrong.'}
-            </p>
+            {heading !== String(code) && (
+                <p className="text-lg font-medium text-gray-600 dark:text-gray-500">
+                    {heading ?? 'Oops! Something went wrong.'}
+                </p>
+            )}
             <p className="text-gray-500 dark:text-gray-600">
                 {content ?? 'Please try to refresh the page or come back later.'}
             </p>

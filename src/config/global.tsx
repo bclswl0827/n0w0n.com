@@ -7,7 +7,8 @@ export const GlobalConfig = {
         https: true,
         title: 'The [object Object]',
         language: 'en',
-        tos: 'Posts are available under the Creative Commons Attribution-ShareAlike License 4.0, additional terms may apply.'
+        copyright: 'Posts are available under the Creative Commons Attribution-ShareAlike License 4.0, additional terms may apply.',
+        posts_per_page: 5
     },
     author_settings: {
         name: 'unknown netizen',
