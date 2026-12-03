@@ -1,0 +1,43 @@
+/* Loaded before the React bundle so the location gate has a complete first paint. */
+:root {
+	--paper: #faf9f6;
+	--ink: #252623;
+	--muted: #62635c;
+	--rule: #d8d7d0;
+	--surface: #efeee8;
+	color-scheme: light;
+}
+:root.dark {
+	--paper: #191a1b;
+	--ink: #e8e7e3;
+	--muted: #afafa8;
+	--rule: #464742;
+	--surface: #2e302d;
+	color-scheme: dark;
+}
+/* Keep the location check and CN notice white, even with a saved dark theme. */
+:root:not(.blog-visible) {
+	--paper: #fff;
+	--ink: #000;
+	--muted: #62635c;
+	color-scheme: light;
+	background: #fff;
+}
+body { margin: 0; background: var(--paper); color: var(--ink); }
+#gate:not([hidden]) {
+	box-sizing: border-box;
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: grid;
+	place-items: center;
+	padding: 1.25rem;
+	font: 1rem/1.6 system-ui, sans-serif;
+	text-align: center;
+}
+#gate h1 { margin: 0; font: 600 1.5rem/1.3 Georgia, serif; }
+#gate p { margin: 0.75rem 0 0; color: var(--muted); }
+#gate a { color: inherit; text-decoration: underline; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.loading-spinner { display: block; margin: 0 auto 1rem; color: var(--muted); animation: loading-spin 1s linear infinite; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-spinner { animation: none; } }

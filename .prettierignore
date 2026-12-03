@@ -1,3 +1,5 @@
-package.json
-package-lock.json
-src/models/*
+*.json
+build/
+public/data/
+public/post/
+public/*.xml

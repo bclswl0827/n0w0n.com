@@ -1,0 +1,7 @@
+{
+  "version": 1.1,
+  "atDirectives": [
+    { "name": "@apply", "description": "Apply Tailwind utilities to a shared component." },
+    { "name": "@tailwind", "description": "Insert a Tailwind CSS layer." }
+  ]
+}

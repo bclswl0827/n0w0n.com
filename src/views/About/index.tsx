@@ -1,4 +1,4 @@
-import { Markdown } from "../../components/Markdown";
+import { Markdown } from '../../components/Markdown';
 
 const data = `An end-to-end fullstack developer with bachelor's degree, including the frontend, backend and hardware.
 
@@ -14,15 +14,15 @@ Finally, I hope this blog can bring you some joy and you can find something usef
 `;
 
 const About = () => {
-	return (
-		<div className="flex flex-col items-center space-y-8 mx-12 lg:mx-0 animate-fade-right">
-			<h1 className="text-3xl font-extrabold text-gray-800 mb-6 text-center">About me</h1>
+    return (
+        <div className="space-y-6">
+            <h1>About me</h1>
 
-			<div className="pt-6 max-w-[calc(95%)] md:max-w-[calc(80%)] lg:max-w-[calc(50%)]">
-				<Markdown>{data}</Markdown>
-			</div>
-		</div>
-	);
+            <div>
+                <Markdown>{data}</Markdown>
+            </div>
+        </div>
+    );
 };
 
 export default About;

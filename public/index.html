@@ -1,85 +1,46 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
 		<link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.jpg" />
 		<link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-		<style>
-			@keyframes fadeIn {
-				0% {
-					opacity: 0;
-				}
-
-				100% {
-					opacity: 1;
-				}
-			}
-
-			@keyframes rotate {
-				100% {
-					transform: rotate(360deg);
-				}
-			}
-		</style>
+		<link rel="stylesheet" href="%PUBLIC_URL%/shell.css" />
+		<script>
+			(() => {
+				let theme;
+				try {
+					theme = localStorage.getItem("theme");
+				} catch {}
+				document.documentElement.dataset.theme = theme === "dark" || theme === "light" ? theme : "system";
+				document.documentElement.classList.toggle(
+					"dark",
+					theme === "dark" ||
+						(theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)
+				);
+			})();
+		</script>
 	</head>
 	<body>
-		<noscript>You need to enable JavaScript to run this app.</noscript>
 		<div id="root" hidden></div>
-		<div
-			id="loading"
-			style="
-				width: 100%;
-				height: 100%;
-				display: flex;
-				position: fixed;
-				align-items: center;
-				flex-direction: column;
-				justify-content: center;
-			"
-		>
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				viewBox="0 0 512 512"
-				fill="#6b7280"
-				width="70px"
-				style="animation: rotate 1s linear infinite"
-			>
-				<path
-					d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z"
-				/>
-			</svg>
-			<span style="color: #1f2937; margin-top: 20px; font-weight: 600; font-size: 1.25rem">
-				Loading...
-			</span>
-		</div>
-		<div
-			id="error"
-			style="
-				width: 100%;
-				height: 100%;
-				display: none;
-				position: fixed;
-				align-items: center;
-				flex-direction: column;
-				justify-content: center;
-			"
-		>
-			<svg
-				xmlns="http://www.w3.org/2000/svg"
-				viewBox="0 0 512 512"
-				fill="orange"
-				width="70px"
-			>
-				<path
-					d="M256 512A256 256 0 1 0 256 0a256 256 0 1 0 0 512zm0-384c13.3 0 24 10.7 24 24V264c0 13.3-10.7 24-24 24s-24-10.7-24-24V152c0-13.3 10.7-24 24-24zM224 352a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"
-				/>
-			</svg>
-			<span style="color: #1f2937; margin-top: 20px; font-weight: 600; font-size: 1.25rem">
-				Error Occurred
-			</span>
-		</div>
+		<main id="gate" aria-live="polite">
+			<div>
+					<noscript>Please enable JavaScript to read this blog.</noscript>
+					<section id="loading" role="status">
+						<svg class="loading-spinner" viewBox="0 0 512 512" width="70" height="70" fill="currentColor" aria-hidden="true">
+							<path d="M304 48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zm0 416a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM48 304a48 48 0 1 0 0-96 48 48 0 1 0 0 96zm464-48a48 48 0 1 0 -96 0 48 48 0 1 0 96 0zM142.9 437A48 48 0 1 0 75 369.1 48 48 0 1 0 142.9 437zm0-294.2A48 48 0 1 0 75 75a48 48 0 1 0 67.9 67.9zM369.1 437A48 48 0 1 0 437 369.1 48 48 0 1 0 369.1 437z" />
+						</svg>
+						<h1>Loading…</h1>
+					</section>
+					<section id="error" hidden>
+						<h1>Location check unavailable</h1>
+						<p>
+							We couldn’t determine your region. <a class="more" href="">Try again</a>
+						</p>
+					</section>
+			</div>
+		</main>
 		<div id="blocker" style="display: none; opacity: 0; animation: fadeIn 1s">
 			<header
 				style="
@@ -252,137 +213,115 @@
 			</footer>
 		</div>
 		<script>
-			(() => {
-				const getVisitorInfo = async () => {
-					const ipApiList = [
-						async () => {
-							const res = await fetch("https://ip.nf/me.json");
-							const data = await res.json();
-							return {
-								ip: data?.ip?.ip ?? null,
-								isp: data?.ip?.asn ?? null,
-								country: data?.ip?.country_code ?? null
-							};
-						},
-						async () => {
-							const res = await fetch("https://api.ip.sb/geoip");
-							const data = await res.json();
-							return {
-								ip: data?.ip ?? null,
-								isp: data?.isp ?? null,
-								country: data?.country_code ?? null
-							};
-						},
-						async () => {
-							const res = await fetch("https://ipwho.is");
-							const data = await res.json();
-							return {
-								ip: data?.ip ?? null,
-								isp: data?.connection?.org ?? null,
-								country: data?.country_code ?? null
-							};
-						}
-					];
-
-					for (const api of ipApiList) {
-						try {
-							const { ip, isp, country } = await api();
-							if (country !== null && ip !== null && isp !== null) {
-								return { ip, isp, country };
-							}
-						} catch {
-							continue;
-						}
-					}
-
-					return { ip: null, isp: null, country: null };
-				};
-
-				const main = async () => {
-					const ispList = {
-						chinaMobile: {
-							title: "【国家反诈中心、工信部反诈中心、中国移动联合提醒】",
-							notify: "国家反诈中心、工信部反诈中心、中国移动提示您",
-							icon: {
-								header: "img/yd.png",
-								main: "img/ydtb.png"
-							},
-							keywords: ["China Mobile", "CMNET", "Mobile Communication", "移动"]
-						},
-						chinaTelecom: {
-							title: "【国家反诈中心、工信部反诈中心、中国电信联合提醒】",
-							notify: "国家反诈中心、工信部反诈中心、中国电信提示您",
-							icon: {
-								header: "img/dx.png",
-								main: "img/dxtb.png"
-							},
-							keywords: ["China Telecom", "CHINANET", "Chinanet", "电信"]
-						},
-						chinaUnicom: {
-							title: "【国家反诈中心、工信部反诈中心、中国联通联合提醒】",
-							notify: "国家反诈中心、工信部反诈中心、中国联通提示您",
-							icon: {
-								header: "img/lt.png",
-								main: "img/lttb.png"
-							},
-							keywords: ["China Unicom", "联通"]
-						}
-					};
-
-					try {
-						const { isp: ispName, country } = await getVisitorInfo();
-						document.getElementById("loading").style.display = "none";
-
-						if (country === null) {
-							document.getElementById("error").style.display = "flex";
-							return;
-						} else if (country !== "CN") {
-							document.getElementById("root").hidden = false;
-							return;
-						}
-
-						let isp = Object.values(ispList).find((item) =>
-							item.keywords.some((keyword) => new RegExp(keyword, "i").test(ispName))
-						);
-						if (!isp) {
-							const ispIndex = Math.floor(
-								Math.random() * Object.keys(ispList).length
-							);
-							isp = ispList[Object.keys(ispList)[ispIndex]];
-						}
-
-						document.title = isp.title;
-						Object.defineProperty(document, "title", {
-							set(newTitle) {
-								newTitle = isp.title;
-							},
-							configurable: true,
-							enumerable: true
+			const IP_REQUEST_TIMEOUT_MS = 3500;
+			async function getVisitorInfo() {
+				const sources = [
+					[
+						"/cdn-cgi/trace",
+						async (r) => ({ country: /^loc=([a-z]{2})\r?$/im.exec(await r.text())?.[1] })
+					],
+					["https://api.ip.sb/geoip", async (r) => {
+						const data = await r.json();
+						return { country: data.country_code, isp: data.isp };
+					}],
+					["https://ipwho.is", async (r) => {
+						const data = await r.json();
+						return { country: data.country_code, isp: data.connection?.org };
+					}]
+				];
+				const controller = new AbortController();
+				const timer = setTimeout(() => controller.abort(), IP_REQUEST_TIMEOUT_MS);
+				try {
+					return await Promise.any(sources.map(async ([url, parse]) => {
+						const response = await fetch(url, {
+							signal: controller.signal,
+							cache: "no-store"
 						});
-
-						document.getElementById("header-isp-logo").src = isp.icon.header;
-						document.getElementById("main-isp-logo").src = isp.icon.main;
-						document.getElementById("main-isp-notify").textContent = isp.notify;
-
-						setTimeout(() => {
-							document.getElementById("blocker").style.display = "block";
-							document.getElementById("blocker").style.opacity = 1;
-						}, 1000);
-					} catch {
-						document.getElementById("loading").style.display = "none";
-						document.getElementById("error").style.display = "flex";
+						if (!response.ok) throw new Error("Location lookup failed");
+						const info = await parse(response);
+						const country = info.country?.toUpperCase();
+						if (/^[A-Z]{2}$/.test(country) && country !== "XX") return { ...info, country };
+						throw new Error("Missing or invalid country code");
+					}));
+				} catch {
+					return null;
+				} finally {
+					clearTimeout(timer);
+					controller.abort();
+				}
+			}
+			function showBlocker(ispName) {
+				const ispList = {
+					chinaMobile: {
+						title: "【国家反诈中心、工信部反诈中心、中国移动联合提醒】",
+						notify: "国家反诈中心、工信部反诈中心、中国移动提示您",
+						icon: {
+							header: "img/yd.png",
+							main: "img/ydtb.png"
+						},
+						keywords: ["China Mobile", "CMNET", "Mobile Communication", "移动"]
+					},
+					chinaTelecom: {
+						title: "【国家反诈中心、工信部反诈中心、中国电信联合提醒】",
+						notify: "国家反诈中心、工信部反诈中心、中国电信提示您",
+						icon: {
+							header: "img/dx.png",
+							main: "img/dxtb.png"
+						},
+						keywords: ["China Telecom", "CHINANET", "Chinanet", "电信"]
+					},
+					chinaUnicom: {
+						title: "【国家反诈中心、工信部反诈中心、中国联通联合提醒】",
+						notify: "国家反诈中心、工信部反诈中心、中国联通提示您",
+						icon: {
+							header: "img/lt.png",
+							main: "img/lttb.png"
+						},
+						keywords: ["China Unicom", "联通"]
 					}
 				};
 
-				main();
-			})();
+				let isp = Object.values(ispList).find((item) =>
+					item.keywords.some((keyword) => new RegExp(keyword, "i").test(ispName))
+				);
+				if (!isp) {
+					const ispIndex = Math.floor(
+						Math.random() * Object.keys(ispList).length
+					);
+					isp = ispList[Object.keys(ispList)[ispIndex]];
+				}
 
-			// Call this function to show your love to CCP
-			const FxxkTheCCP = () => {
-				alert("Thank you for your support!");
+				document.title = isp.title;
 
+				document.getElementById("header-isp-logo").src = isp.icon.header;
+				document.getElementById("main-isp-logo").src = isp.icon.main;
+				document.getElementById("main-isp-notify").textContent = isp.notify;
+
+				setTimeout(() => {
+					document.getElementById("blocker").style.display = "block";
+					document.getElementById("blocker").style.opacity = 1;
+				}, 1000);
+			}
+			function showBlog() {
+				document.documentElement.classList.add("blog-visible");
 				document.getElementById("blocker").style.display = "none";
+				document.getElementById("gate").hidden = true;
 				document.getElementById("root").hidden = false;
+				document.dispatchEvent(new Event("blog:open"));
+			}
+			getVisitorInfo().then((info) => {
+				document.getElementById("loading").hidden = true;
+				if (!info) document.getElementById("error").hidden = false;
+				else if (info.country !== "CN") showBlog();
+				else {
+					document.getElementById("gate").hidden = true;
+					showBlocker(info.isp);
+				}
+			});
+			const FxxkTheCCP = () => {
+				if (document.getElementById("blocker").style.display !== "block") return;
+				alert("Thank you for your support!");
+				showBlog();
 			};
 		</script>
 	</body>

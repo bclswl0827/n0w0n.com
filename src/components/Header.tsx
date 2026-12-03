@@ -1,85 +1,71 @@
-import { mdiClose, mdiMenu } from "@mdi/js";
-import Icon from "@mdi/react";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { mdiBrightnessAuto, mdiWeatherNight, mdiWeatherSunny } from '@mdi/js';
+import Icon from '@mdi/react';
+import { useEffect, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 
 interface HeaderProps {
-	baseUrl: string;
-	avatar: string;
-	title: string;
-	links: Array<{ icon: string; name: string; link: string }>;
+    baseUrl: string;
+    title: string;
+    links: Array<{ name: string; link: string }>;
 }
 
-export const Header = ({ baseUrl, avatar, title, links }: HeaderProps) => {
-	const [menuOpen, setMenuOpen] = useState(false);
+const modes = ['system', 'light', 'dark'] as const;
+type Theme = (typeof modes)[number];
+const icons = { system: mdiBrightnessAuto, light: mdiWeatherSunny, dark: mdiWeatherNight };
 
-	return (
-		<nav className="bg-gray-200 shadow-xl z-500">
-			<div className="px-4 sm:px-6 lg:px-8">
-				<div className="flex items-center justify-between h-16">
-					<div className="flex items-center flex-shrink-0">
-						<Link
-							to={baseUrl}
-							className="text-gray-800 font-bold text-xl flex flex-row items-center space-x-4"
-						>
-							<img
-								src={avatar}
-								alt="Logo"
-								className="hover:scale-105 transition-all size-12 shadow-lg rounded-full"
-							/>
-							<span className="hover:scale-110 transition-all">{title}</span>
-						</Link>
-					</div>
-
-					<div className="hidden md:block">
-						<div className="ml-10 flex items-center space-x-4">
-							{links.map(({ icon, name, link }, index) => (
-								<Link
-									key={index}
-									to={link}
-									className="text-gray-500 hover:bg-gray-500 transition-all hover:text-white px-3 py-2 rounded-md text-sm font-medium"
-								>
-									<div className="flex flex-row items-center space-x-2">
-										<Icon path={icon} size={1} />
-										<span>{name}</span>
-									</div>
-								</Link>
-							))}
-						</div>
-					</div>
-
-					<div className="md:hidden">
-						<button
-							onClick={() => {
-								setMenuOpen(!menuOpen);
-							}}
-							className="p-2 rounded-md text-gray-500 hover:text-white transition-all hover:bg-gray-500"
-						>
-							<Icon path={menuOpen ? mdiClose : mdiMenu} size={1} />
-						</button>
-					</div>
-				</div>
-			</div>
-
-			<div className={`${menuOpen ? "block" : "hidden"} md:hidden bg-gray-200 shadow-md`}>
-				<div className="px-4 py-2 space-y-2">
-					{links.map(({ icon, name, link }, index) => (
-						<Link
-							key={index}
-							to={link}
-							className="block text-gray-500 hover:bg-gray-500 transition-all hover:text-white px-3 py-2 rounded-md text-sm font-medium"
-							onClick={() => {
-								setMenuOpen(false);
-							}}
-						>
-							<div className="flex items-center space-x-2">
-								<Icon path={icon} size={1} />
-								<span>{name}</span>
-							</div>
-						</Link>
-					))}
-				</div>
-			</div>
-		</nav>
-	);
+export const Header = ({ baseUrl, title, links }: HeaderProps) => {
+    const [theme, setTheme] = useState<Theme>(() => {
+        const saved = document.documentElement.dataset.theme;
+        return saved === 'light' || saved === 'dark' ? saved : 'system';
+    });
+    useEffect(() => {
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        const apply = () =>
+            document.documentElement.classList.toggle(
+                'dark',
+                theme === 'dark' || (theme === 'system' && media.matches)
+            );
+        document.documentElement.dataset.theme = theme;
+        apply();
+        if (theme === 'system') {
+            media.addEventListener('change', apply);
+            return () => media.removeEventListener('change', apply);
+        }
+    }, [theme]);
+    const next = modes[(modes.indexOf(theme) + 1) % modes.length];
+    const label = `Theme: ${theme}. Switch to ${next} mode`;
+    const toggle = () => {
+        try {
+            localStorage.setItem('theme', next);
+        } catch {
+            /* Storage is optional. */
+        }
+        setTheme(next);
+    };
+    return (
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-rule py-5">
+            <Link className="font-editorial text-2xl font-semibold" to={baseUrl}>
+                {title}
+            </Link>
+            <nav
+                aria-label="Main navigation"
+                className="flex flex-wrap items-center gap-4 text-sm text-muted [&_.active]:underline"
+            >
+                {links.map(({ name, link }) => (
+                    <NavLink end key={link} to={link}>
+                        {name}
+                    </NavLink>
+                ))}
+                <button
+                    type="button"
+                    className="grid size-10 place-items-center rounded border border-rule bg-paper hover:bg-surface hover:text-ink"
+                    onClick={toggle}
+                    aria-label={label}
+                    title={label}
+                >
+                    <Icon path={icons[theme]} size={0.9} aria-hidden="true" />
+                </button>
+            </nav>
+        </header>
+    );
 };
