@@ -1,6 +1,5 @@
 import './index.css';
 
-import { NuqsAdapter } from 'nuqs/adapters/react';
 import ReactDOM from 'react-dom/client';
 import { ErrorBoundary } from 'react-error-boundary';
 
@@ -13,11 +12,9 @@ const targetNode = document.getElementById('root')!;
 const mountBlog = () =>
     ReactDOM.createRoot(targetNode).render(
         <ErrorBoundary fallback={<Error />}>
-            <NuqsAdapter>
-                <RouterWrapper mode={RouterConfig.mode} basename={RouterConfig.basename}>
-                    <App />
-                </RouterWrapper>
-            </NuqsAdapter>
+            <RouterWrapper mode={RouterConfig.mode} basename={RouterConfig.basename}>
+                <App />
+            </RouterWrapper>
         </ErrorBoundary>
     );
 

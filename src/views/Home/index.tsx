@@ -1,6 +1,5 @@
 import Icon from '@mdi/react';
-import { useQueryState } from 'nuqs';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { Markdown } from '../../components/Markdown';
 import { GlobalConfig } from '../../config/global';
@@ -11,11 +10,17 @@ const POSTS_PER_PAGE = 5;
 const Home = () => {
     const { name, avatar, description, links } = GlobalConfig.author_settings;
     const posts = process.env.__POSTS__ as unknown as IBlogPostSummary[];
-    const [requestedPage, setPage] = useQueryState('page', {
-        parse: (value) => parseInt(value, 10) || 1,
-        serialize: String,
-        defaultValue: 1
-    });
+    const [params, setParams] = useSearchParams();
+    const requestedPage = parseInt(params.get('page') ?? '', 10) || 1;
+    const setPage = (next: number) => {
+        const updated = new URLSearchParams(params);
+        if (next === 1) {
+            updated.delete('page');
+        } else {
+            updated.set('page', String(next));
+        }
+        setParams(updated);
+    };
     const pages = Math.ceil(posts.length / POSTS_PER_PAGE);
     const page = Math.max(1, Math.min(requestedPage, pages));
     return (
