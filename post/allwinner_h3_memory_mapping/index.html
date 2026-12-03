@@ -11,7 +11,7 @@
 <p>Recently I took over a maker-level project that uses the Raspberry Pi and in the project, the Pi needs to continuously poll the level of a certain output from the FPGA at high speed to determine whether the data is "ready". However, as the price of Raspberry Pi rises, I had to consider the affordable alternative, finally I settled on the Orange Pi One, which uses the Allwinner H3 and has a 512 MB of RAM - That's enough for my needs.</p>
 <p>In the original Raspberry Pi implementation for the project, the state of the GPIO pins was obtained directly by accessing the GPIO registers - the memory mapping (mmap), and we know that different SOCs have different internal register sets and addresses, so to port the project to the Allwinner H3, some significant changes in the code were required.</p>
 <p>This article will introduce how I understand the concept of mmap, and how did I analyse the datasheet provided by Allwinner, in the last, I'll provide a complete example of how to use mmap to access GPIO pins in C, Go, and Python.</p>
-<p><img src="https://assets.n0w0n.com/allwinner_h3_memory_mapping/1.jpg" alt="Orange Pi One" /></p>
+<p><img src="/assets/allwinner_h3_memory_mapping/1.jpg" alt="Orange Pi One" /></p>
 <h2 id="theconceptofmmap">The Concept of MMAP</h2>
 <p>In simple terms, mmap allows a physical memory region to be mapped to the application's virtual memory space. This enables direct manipulation of CPU registers at the application level.</p>
 <p>In conventional development, we typically use the Linux generic sysfs interface to control GPIOs. Through this interface, GPIOs can be configured to output specific signal levels or read external signals input to the GPIO. However, this method is only suitable for scenarios where speed requirements are not stringent. When high-speed GPIO access is required, the sysfs method becomes inefficient. This is because sysfs relies on file I/O operations for GPIO control. Each operation involves accessing the file system and making system calls, which introduces performance overhead.</p>
@@ -633,8 +633,8 @@ if __name__ == "__main__":
 </code></pre>
 <h2 id="theconclusion">The Conclusion</h2>
 <p>Last but not least, we have successfully implemented the memory mapping in the Allwinner H3 platform. It works like magic now!</p>
-<p><img src="https://assets.n0w0n.com/allwinner_h3_memory_mapping/2.gif" alt="GPIO_A21 Blinking LED" />
-<img src="https://assets.n0w0n.com/allwinner_h3_memory_mapping/3.png" alt="Read GPIO_A8 Level" /></p></article>
+<p><img src="/assets/allwinner_h3_memory_mapping/2.gif" alt="GPIO_A21 Blinking LED" />
+<img src="/assets/allwinner_h3_memory_mapping/3.png" alt="Read GPIO_A8 Level" /></p></article>
         </noscript>
         <script>
             (() => {

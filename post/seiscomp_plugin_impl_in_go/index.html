@@ -348,11 +348,11 @@ func (m *MiniSeedData) EncodeChunk(sequenceNumber int) ([][]byte, error) {
 <p>The above covers the core code analysis. For establishing the TCP connection, the main program, and some necessary template files, I have open-sourced everything in the <a href="https://github.com/anyshake/nexus">AnyShake Nexus</a> repository. The code is simple and easy to read, so I won’t go into further detail here.</p>
 <h2 id="testresult">Test Result</h2>
 <p>I configured the AnyShake Nexus plugin as a data source in SeisComP.</p>
-<p><img src="https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/1.png" alt="SeisComP Configuration" /></p>
+<p><img src="/assets/seiscomp_plugin_impl_in_go/1.png" alt="SeisComP Configuration" /></p>
 <p>After starting the SeedLink module and checking the logs, it is clear that the system correctly recognizes the data stream coming from the plugin.</p>
-<p><img src="https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/2.png" alt="SeedLink Module" /></p>
+<p><img src="/assets/seiscomp_plugin_impl_in_go/2.png" alt="SeedLink Module" /></p>
 <p>Opening a terminal and running <code>scrttv</code> shows the real-time waveform from the plugin—mission accomplished.</p>
-<p><img src="https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/3.png" alt="Realtime Waveform" /></p></article>
+<p><img src="/assets/seiscomp_plugin_impl_in_go/3.png" alt="Realtime Waveform" /></p></article>
         </noscript>
         <script>
             (() => {

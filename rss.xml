@@ -4,7 +4,7 @@
         <title>The [object Object]</title>
         <link>httpsn0w0n.com/</link>
         <description>undefined</description>
-        <lastBuildDate>Thu, 03 Dec 2026 15:28:07 GMT</lastBuildDate>
+        <lastBuildDate>Thu, 03 Dec 2026 17:59:23 GMT</lastBuildDate>
         <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
         <generator>The [object Object]</generator>
         <language>en</language>
@@ -15,6 +15,398 @@
         </image>
         <copyright>Posts are available under the Creative Commons Attribution-ShareAlike License 4.0, additional terms may apply.</copyright>
         <atom:link href="https://n0w0n.com/rss.xml" rel="self" type="application/rss+xml"/>
+        <item>
+            <title><![CDATA[How I Kept the Original C Library and Dropped CGO: Porting libmseed to Go with wazero]]></title>
+            <link>https://n0w0n.com/post/libmseed_in_go_without_cgo</link>
+            <guid>libmseed_in_go_without_cgo</guid>
+            <pubDate>Thu, 03 Dec 2026 15:32:00 GMT</pubDate>
+            <description><![CDATA[<p>If I hand you a minute of ground motion sampled at 100 Hz, you have 6,000 numbers. Write them to a miniSEED file and read them back, and you should still have 6,000 numbers, from the same station, starting at the same time. What you shouldn't need is my C compiler.</p>
+<p><a href="https://github.com/EarthScope/libmseed">libmseed</a> already knows how to read and write these seismic waveform records. I wanted that implementation in a Go program without asking everyone who builds the program to install a C toolchain for their target platform. Rewriting the decoder would solve the build problem by giving me a much bigger problem: now I'm responsible for getting the decoder right.</p>
+<p>So in <a href="https://github.com/bclswl0827/mseedio-wasm">mseedio-wasm</a>, I kept the C code. I compiled libmseed to WebAssembly, embedded the module in a Go package, and called it using <a href="https://github.com/tetratelabs/wazero">wazero</a>. The interesting part wasn't getting a C function to run. It was getting its result back as a Go value I could safely keep.</p>]]></description>
+            <content:encoded><![CDATA[<p>If I hand you a minute of ground motion sampled at 100 Hz, you have 6,000 numbers. Write them to a miniSEED file and read them back, and you should still have 6,000 numbers, from the same station, starting at the same time. What you shouldn't need is my C compiler.</p>
+<p><a href="https://github.com/EarthScope/libmseed">libmseed</a> already knows how to read and write these seismic waveform records. I wanted that implementation in a Go program without asking everyone who builds the program to install a C toolchain for their target platform. Rewriting the decoder would solve the build problem by giving me a much bigger problem: now I'm responsible for getting the decoder right.</p>
+<p>So in <a href="https://github.com/bclswl0827/mseedio-wasm">mseedio-wasm</a>, I kept the C code. I compiled libmseed to WebAssembly, embedded the module in a Go package, and called it using <a href="https://github.com/tetratelabs/wazero">wazero</a>. The interesting part wasn't getting a C function to run. It was getting its result back as a Go value I could safely keep.</p>
+<h2 id="onecbuildonmyside">One C Build on My Side</h2>
+<p>There are two builds here. The one I do when updating libmseed needs Emscripten and <code>make</code>. The one you do when building a Go application doesn't.</p>
+<p>Upstream libmseed is pinned as a Git submodule. My <a href="https://github.com/bclswl0827/mseedio-wasm/blob/13ab26e/lib/build_libmseed_wasm.sh">build script</a> asks its Makefile for <code>LIB_SRCS</code> rather than maintaining a second list of C files. It checks the requested exports against <code>libmseed.h</code>, adds <code>malloc</code> and <code>free</code>, and invokes <code>emcc</code> with <code>-O3</code> and <code>-Wl,--no-entry</code>. There is no <code>main</code> to run: what I need from the result is a set of callable functions and a memory to pass data through.</p>
+<p>The resulting <code>libmseed.wasm</code> is checked into the repository. On the Go side, the packaging is all of two lines:</p>
+<pre><code class="go language-go">//go:embed libmseed.wasm
+var wasmBytes []byte
+</code></pre>
+<p>When the application calls <code>Init</code>, the package instantiates WASI Preview 1 in wazero and then instantiates libmseed from those bytes. There's no browser, JavaScript loader, or <code>libmseed.so</code> to find at startup. Nor does the library need the guest to see the host's filesystem: for the ordinary parse path, Go reads the file and passes in the bytes. Mounting a directory is an explicit option for people using the raw file APIs.</p>
+<h2 id="apointertoapointerwhosepointer">A Pointer to a Pointer… Whose Pointer?</h2>
+<p>Take <code>msr3_parse</code>. On the C side it gets a buffer and an <code>MS3Record **</code> through which it returns a decoded record. Passing the address of a Go variable would be meaningless: the C code is looking at the module's linear memory, not the Go heap.</p>
+<p>Here's what the <a href="https://github.com/bclswl0827/mseedio-wasm/blob/13ab26e/record.go">parse wrapper</a> actually does:</p>
+<ol>
+<li>Copy the input into guest memory. For a buffer of concatenated records, do this once, then advance through it by the number of bytes each record consumed.</li>
+<li>Allocate <strong>four bytes</strong> in the guest for the output pointer. Pass the offset of that slot to <code>msr3_parse</code>. Four is correct even on my 64-bit Linux machine: this particular pointer belongs to a wasm32 module.</li>
+<li>After a successful call, read the slot as a little-endian <code>uint32</code>. That's the address of the <code>MS3Record</code>, not the record itself. Read its fields and follow its sample-buffer pointer <strong>inside the guest</strong>.</li>
+<li>Copy the result to a Go <code>Record</code>, then let <code>msr3_free</code> release the C record. The four-byte slot is a separate allocation and gets freed separately.</li>
+</ol>
+<p>That last copy is deliberate. A caller can close the runtime and still use <code>record.Samples.Int32</code>; the slice doesn't secretly point into a module that no longer exists. It also marks the limit of the portability trick: the wrapper knows the field offsets of this build's 160-byte <code>MS3Record</code>. Updating the submodule means checking that layout, not just rebuilding the binary and hoping for the best.</p>
+<h2 id="packingwithoutacallback">Packing Without a Callback</h2>
+<p>Reading produces a record; writing can produce <em>several</em>. A natural C interface is “call this function every time a packed record is ready.” A Go function isn't a guest C function pointer, though. Instead of building a callback bridge, I used libmseed's generator interface: <code>msr3_pack_init</code>, <code>msr3_pack_next</code>, and <code>msr3_pack_free</code>.</p>
+<p>Now Go drives the loop. <code>PackTo</code> can hand the packed bytes to an <code>io.Writer</code>, and the caller can use an ordinary <code>bytes.Buffer</code> or file. I left the C-callback packing functions out of the export list altogether. Sometimes the easiest binding to maintain is the one you don't write.</p>
+<h2 id="aminuteofdatawithbenchmark">A Minute of Data with Benchmark</h2>
+<p>To try it from the repository root, all you need is Go and the committed module. These are the two example programs I ran with CGO disabled:</p>
+<pre><code class="sh language-sh">CGO_ENABLED=0 go run ./example/pack
+CGO_ENABLED=0 go run ./example/parse demo.mseed2 demo.mseed3
+</code></pre>
+<p>The packer generates a 1 Hz sine wave as <code>int32</code> samples and uses Steim-2 to write it in both miniSEED 2 and 3. Here's what came back on Linux/amd64:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th style="text-align:right;">Bytes</th>
+<th style="text-align:right;">Records</th>
+<th>Samples per record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>demo.mseed2</code></td>
+<td style="text-align:right;">8,192</td>
+<td style="text-align:right;">2</td>
+<td>4,099 + 1,901</td>
+</tr>
+<tr>
+<td><code>demo.mseed3</code></td>
+<td style="text-align:right;">6,076</td>
+<td style="text-align:right;">2</td>
+<td>4,099 + 1,901</td>
+</tr>
+</tbody>
+</table>
+<p>My favorite sanity check is the start time of the <em>second</em> record. In both files the first starts at <code>12:00:00Z</code>; the second starts at <code>12:00:40.990000Z</code>. At 100 samples per second, 4,099 samples occupy exactly 40.99 seconds. The file sizes differ, but the record boundary lands on the same sample. That's a more useful check than “it compiled,” even if it isn't a substitute for a full compatibility suite.</p>
+<h3 id="measuringthesameclibrarythreeways">Measuring the Same C Library Three Ways</h3>
+<p>To put real numbers on the boundary cost, I benchmarked the exact same upstream <strong>libmseed 3.5.4</strong> source in three configurations on Linux/amd64 (Intel Core i7-1165G7, 4 physical cores, Go 1.27.4):</p>
+<ol>
+<li><strong>Native C</strong>: <code>libmseed.a</code> compiled with <code>-O3 -fPIC</code>, timed directly with <code>clock_gettime(CLOCK_MONOTONIC)</code>.</li>
+<li><strong>Go + CGO</strong>: the same C adapter called from Go through <code>CGO_ENABLED=1</code>. Each benchmark crosses CGO once per window and reuses caller-owned buffers (<code>0 allocs/op</code>)—a deliberately lean baseline for CGO.</li>
+<li><strong>Go + wazero (<code>mseedio-wasm</code>)</strong>: compiled with <code>CGO_ENABLED=0</code>, using the high-level <code>Pack</code> and <code>Parse</code> APIs that copy results into fresh Go-owned slices on every call.</li>
+</ol>
+<p>Every run verifies round-trip equality against the 1 Hz sine wave before entering the timed loop. Both Native C and Go + CGO share the same minimal <code>work.h</code> adapter built on <code>msr3_parse</code> and the <code>msr3_pack_init</code>/<code>msr3_pack_next</code> generator:</p>
+<pre><code class="c language-c">static int unpack(const char *in, int len, int32_t *out, int cap) {
+    int used = 0;
+    while (len &gt; 0) {
+        MS3Record *r = NULL;
+        int rc = msr3_parse(in, len, &amp;r, MSF_UNPACKDATA | MSF_ATENDOFFILE, 0);
+        if (rc || !r || r-&gt;reclen &lt;= 0 || r-&gt;reclen &gt; len || r-&gt;sampletype != 'i' ||
+            r-&gt;numsamples &lt;= 0 || r-&gt;numsamples &gt; cap - used) {
+            msr3_free(&amp;r);
+            return -1;
+        }
+        memcpy(out + used, r-&gt;datasamples, r-&gt;numsamples * sizeof(*out));
+        used += r-&gt;numsamples;
+        in += r-&gt;reclen;
+        len -= r-&gt;reclen;
+        msr3_free(&amp;r);
+    }
+    return used;
+}
+
+static int pack(int version, int32_t *samples, int nsamples, char *out, int cap) {
+    MS3Record r = MS3Record_INITIALIZER;
+    strcpy(r.sid, "FDSN:AS_SHAKE_00_E_H_Z");
+    r.starttime = INT64_C(1786968000000000000);
+    r.samprate = 100;
+    r.encoding = DE_STEIM2;
+    r.formatversion = version;
+    r.datasamples = samples;
+    r.sampletype = 'i';
+    r.samplecnt = r.numsamples = nsamples;
+    r.datasize = (size_t)nsamples * sizeof(*samples);
+
+    MS3RecordPacker *p = msr3_pack_init(&amp;r, MSF_FLUSHDATA | (version == 2 ? MSF_PACKVER2 : 0), 0);
+    if (!p) return -1;
+    char *rec;
+    int32_t len;
+    int status, used = 0;
+    while ((status = msr3_pack_next(p, &amp;rec, &amp;len)) &gt; 0) {
+        if (len &lt;= 0 || len &gt; cap - used) { status = -1; break; }
+        memcpy(out + used, rec, len);
+        used += len;
+    }
+    msr3_pack_free(&amp;p, NULL);
+    return status &lt; 0 ? -1 : used;
+}
+</code></pre>
+<p>On the CGO side, the bridge passes Go slice backing pointers straight into <code>work.h</code>, while the <code>mseedio-wasm</code> benchmark drives the public Go API:</p>
+<pre><code class="go language-go">// CGO/bind.go — one CGO crossing per window, reusing caller buffers
+func pack(version int, samples []int32, out []byte) int {
+    return int(C.pack(
+        C.int(version),
+        (*C.int32_t)(unsafe.Pointer(&amp;samples[0])),
+        C.int(len(samples)),
+        (*C.char)(unsafe.Pointer(&amp;out[0])),
+        C.int(len(out)),
+    ))
+}
+
+func unpack(in []byte, samples []int32) int {
+    return int(C.unpack(
+        (*C.char)(unsafe.Pointer(&amp;in[0])),
+        C.int(len(in)),
+        (*C.int32_t)(unsafe.Pointer(&amp;samples[0])),
+        C.int(len(samples)),
+    ))
+}
+</code></pre>
+<pre><code class="go language-go">// minute_test.go — CGO_ENABLED=0 using mseedio-wasm
+func BenchmarkMinute(b *testing.B) {
+    m, sid, start := newInitialized(b)
+    defer m.Close()
+
+    samples := makeSineSamples(6000)
+    record := mseedio.Record{
+        SID:        sid,
+        StartTime:  start,
+        SampleRate: 100,
+        Samples:    mseedio.Samples{Type: mseedio.SampleTypeInt32, Int32: samples},
+    }
+
+    for _, v := range []uint8{2, 3} {
+        opts := &amp;mseedio.PackOptions{FormatVersion: v, Encoding: mseedio.EncodingSteim2}
+        encoded, err := m.Pack(record, opts)
+        if err != nil {
+            b.Fatal(err)
+        }
+        b.Run(fmt.Sprintf("Pack/v%d", v), func(b *testing.B) {
+            for b.Loop() {
+                if _, err := m.Pack(record, opts); err != nil {
+                    b.Fatal(err)
+                }
+            }
+        })
+        b.Run(fmt.Sprintf("Parse/v%d", v), func(b *testing.B) {
+            for b.Loop() {
+                if _, err := m.Parse(encoded); err != nil {
+                    b.Fatal(err)
+                }
+            }
+        })
+    }
+}
+</code></pre>
+<p>All single-core measurements were run with <code>GOMAXPROCS=1</code> across 5 independent trials and summarized by median, with <code>-test.benchmem</code> enabled on the Go binaries.</p>
+<h3 id="singlecorelatencyallocationsandcoldstart">Single-Core Latency, Allocations, and Cold Start</h3>
+<p><img src="/assets/libmseed_in_go_without_cgo/1.svg" alt="Median latency to pack or parse one minute of miniSEED (lower is better)" /></p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th style="text-align:right;">Native C</th>
+<th style="text-align:right;">Go + CGO</th>
+<th style="text-align:right;">Go + wazero</th>
+<th style="text-align:right;">wazero / Native</th>
+<th style="text-align:right;">wazero Go Allocs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pack v2</td>
+<td style="text-align:right;">14.5 µs</td>
+<td style="text-align:right;">15.2 µs</td>
+<td style="text-align:right;">67.4 µs</td>
+<td style="text-align:right;">4.7×</td>
+<td style="text-align:right;">66.3 KB / 42</td>
+</tr>
+<tr>
+<td>Pack v3</td>
+<td style="text-align:right;">17.6 µs</td>
+<td style="text-align:right;">18.2 µs</td>
+<td style="text-align:right;">71.5 µs</td>
+<td style="text-align:right;">4.1×</td>
+<td style="text-align:right;">62.2 KB / 42</td>
+</tr>
+<tr>
+<td>Parse v2</td>
+<td style="text-align:right;">8.7 µs</td>
+<td style="text-align:right;">8.2 µs</td>
+<td style="text-align:right;">44.4 µs</td>
+<td style="text-align:right;">5.1×</td>
+<td style="text-align:right;">71.1 KB / 41</td>
+</tr>
+<tr>
+<td>Parse v3</td>
+<td style="text-align:right;">7.9 µs</td>
+<td style="text-align:right;">8.3 µs</td>
+<td style="text-align:right;">42.5 µs</td>
+<td style="text-align:right;">5.4×</td>
+<td style="text-align:right;">67.0 KB / 41</td>
+</tr>
+</tbody>
+</table>
+<p>Native C and Go + CGO land within noise of each other because a single CGO call amortizes cleanly over 6,000 Steim-2 samples. <code>mseedio-wasm</code> pays <strong>4.1–5.4×</strong> the latency of native C and allocates <strong>62–71 KB (41–42 allocs)</strong> per minute on the Go heap—the direct price of running inside WebAssembly linear memory and copying every output into Go-owned values.</p>
+<p>Even with that multiplier, the absolute speed is comfortably fast for waveform pipelines: on a single core, <code>Parse v3</code> sustains <strong>~23,500 one-minute windows per second (~392 hours of 100 Hz data per second)</strong>, and <code>Pack v3</code> sustains <strong>~14,000 windows per second (~233 hours/s)</strong>.</p>
+<p>What you <em>do</em> have to plan around is cold startup. Compiling and instantiating the embedded 339 KiB <code>libmseed.wasm</code> via wazero's optimizing compiler (<code>New</code> + <code>Init</code> + <code>Close</code>, 5 trials × 10 ops) takes a median <strong>207.1 ms</strong> (198.2–223.6 ms) and <strong>69.5 MiB / 109,206 allocs</strong>. That's roughly 3,000–5,000× slower than a single <code>Pack</code> or <code>Parse</code>, which means <code>MiniSEED</code> should be initialized once at process startup—never inside a request handler.</p>
+<h3 id="scalingacrosswindowdurations10sto1h">Scaling Across Window Durations (10s to 1h)</h3>
+<p>To separate fixed per-call boundary overhead from steady-state Wasm execution, I ran the same miniSEED v3 Steim-2 workload from 10 seconds (1,000 samples) up to 1 hour (360,000 samples):</p>
+<p><img src="/assets/libmseed_in_go_without_cgo/2.svg" alt="Throughput across waveform window durations in miniSEED v3 (higher is better)" /></p>
+<table>
+<thead>
+<tr>
+<th>Window (samples)</th>
+<th>Op</th>
+<th style="text-align:right;">Native C</th>
+<th style="text-align:right;">Go + CGO</th>
+<th style="text-align:right;">Go + wazero</th>
+<th style="text-align:right;">wazero Throughput</th>
+<th style="text-align:right;">wazero / Native</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10s (1,000)</td>
+<td>Pack</td>
+<td style="text-align:right;">2.9 µs</td>
+<td style="text-align:right;">3.0 µs</td>
+<td style="text-align:right;">13.7 µs</td>
+<td style="text-align:right;">73 Msamples/s</td>
+<td style="text-align:right;">4.7×</td>
+</tr>
+<tr>
+<td>1m (6,000)</td>
+<td>Pack</td>
+<td style="text-align:right;">17.0 µs</td>
+<td style="text-align:right;">17.6 µs</td>
+<td style="text-align:right;">70.1 µs</td>
+<td style="text-align:right;">86 Msamples/s</td>
+<td style="text-align:right;">4.1×</td>
+</tr>
+<tr>
+<td>10m (60,000)</td>
+<td>Pack</td>
+<td style="text-align:right;">167.3 µs</td>
+<td style="text-align:right;">173.0 µs</td>
+<td style="text-align:right;">681.3 µs</td>
+<td style="text-align:right;">88 Msamples/s</td>
+<td style="text-align:right;">4.1×</td>
+</tr>
+<tr>
+<td>1h (360,000)</td>
+<td>Pack</td>
+<td style="text-align:right;">1.01 ms</td>
+<td style="text-align:right;">1.03 ms</td>
+<td style="text-align:right;">4.18 ms</td>
+<td style="text-align:right;">86 Msamples/s</td>
+<td style="text-align:right;">4.1×</td>
+</tr>
+<tr>
+<td>10s (1,000)</td>
+<td>Parse</td>
+<td style="text-align:right;">1.3 µs</td>
+<td style="text-align:right;">1.3 µs</td>
+<td style="text-align:right;">8.6 µs</td>
+<td style="text-align:right;">116 Msamples/s</td>
+<td style="text-align:right;">6.6×</td>
+</tr>
+<tr>
+<td>1m (6,000)</td>
+<td>Parse</td>
+<td style="text-align:right;">7.7 µs</td>
+<td style="text-align:right;">7.8 µs</td>
+<td style="text-align:right;">41.9 µs</td>
+<td style="text-align:right;">143 Msamples/s</td>
+<td style="text-align:right;">5.5×</td>
+</tr>
+<tr>
+<td>10m (60,000)</td>
+<td>Parse</td>
+<td style="text-align:right;">77.1 µs</td>
+<td style="text-align:right;">82.5 µs</td>
+<td style="text-align:right;">394.4 µs</td>
+<td style="text-align:right;">152 Msamples/s</td>
+<td style="text-align:right;">5.1×</td>
+</tr>
+<tr>
+<td>1h (360,000)</td>
+<td>Parse</td>
+<td style="text-align:right;">0.48 ms</td>
+<td style="text-align:right;">0.50 ms</td>
+<td style="text-align:right;">2.44 ms</td>
+<td style="text-align:right;">148 Msamples/s</td>
+<td style="text-align:right;">5.1×</td>
+</tr>
+</tbody>
+</table>
+<p>On tiny 10-second buffers, fixed guest-allocation and marshaling work pushes <code>Parse</code> to <strong>6.6×</strong> native. Once payloads reach a minute or more, that overhead amortizes out and the ratio settles cleanly at <strong>4.1× for Pack (~86–88 Msamples/s)</strong> and <strong>5.1× for Parse (~148–152 Msamples/s)</strong>—parsing a full hour of 100 Hz waveform data in <strong>2.44 ms</strong>.</p>
+<h3 id="concurrencysharedinstancevsinstancepool">Concurrency: Shared Instance vs. Instance Pool</h3>
+<p>Because a single <code>MiniSEED</code> instance guards its Wasm module behind a mutex, sharing one instance across goroutines won't scale across CPU cores. If you need multi-core throughput without CGO, the fix is a small pool of pre-initialized instances (one per worker/core):</p>
+<pre><code class="go language-go">// minute_test.go — one pre-initialized MiniSEED instance per core
+n := runtime.GOMAXPROCS(0)
+pool := make(chan *mseedio.MiniSEED, n)
+for range n {
+    m, _, _ := newInitialized(b)
+    pool &lt;- m
+}
+
+b.RunParallel(func(pb *testing.PB) {
+    for pb.Next() {
+        m := &lt;-pool
+        _, err := m.Parse(encoded)
+        pool &lt;- m
+        if err != nil {
+            b.Fatal(err)
+        }
+    }
+})
+</code></pre>
+<p>Running <code>b.RunParallel</code> with <code>-test.cpu=1,2,4</code> (5 trials × 5,000 ops on 1-minute miniSEED v3) makes the difference obvious:</p>
+<p><img src="/assets/libmseed_in_go_without_cgo/3.svg" alt="Multi-core throughput scaling for 1-minute miniSEED v3 (higher is better)" /></p>
+<table>
+<thead>
+<tr>
+<th>Mode (1-minute miniSEED v3)</th>
+<th style="text-align:right;">1 core</th>
+<th style="text-align:right;">2 cores</th>
+<th style="text-align:right;">4 cores</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pack — Go + CGO</td>
+<td style="text-align:right;">56.9k /s</td>
+<td style="text-align:right;">110.9k /s (2.0×)</td>
+<td style="text-align:right;">184.3k /s (3.2×)</td>
+</tr>
+<tr>
+<td>Pack — Go + wazero (shared)</td>
+<td style="text-align:right;">14.5k /s</td>
+<td style="text-align:right;">13.8k /s (0.9×)</td>
+<td style="text-align:right;">13.7k /s (0.9×)</td>
+</tr>
+<tr>
+<td>Pack — Go + wazero (1 inst/core)</td>
+<td style="text-align:right;">14.4k /s</td>
+<td style="text-align:right;">26.7k /s (1.9×)</td>
+<td style="text-align:right;">46.2k /s (3.2×)</td>
+</tr>
+<tr>
+<td>Parse — Go + CGO</td>
+<td style="text-align:right;">124.7k /s</td>
+<td style="text-align:right;">247.3k /s (2.0×)</td>
+<td style="text-align:right;">405.0k /s (3.2×)</td>
+</tr>
+<tr>
+<td>Parse — Go + wazero (shared)</td>
+<td style="text-align:right;">24.5k /s</td>
+<td style="text-align:right;">24.1k /s (1.0×)</td>
+<td style="text-align:right;">23.7k /s (1.0×)</td>
+</tr>
+<tr>
+<td>Parse — Go + wazero (1 inst/core)</td>
+<td style="text-align:right;">24.0k /s</td>
+<td style="text-align:right;">44.1k /s (1.8×)</td>
+<td style="text-align:right;">77.6k /s (3.2×)</td>
+</tr>
+</tbody>
+</table>
+<p>A shared <code>MiniSEED</code> stays completely flat under contention, dipping slightly on Pack as goroutines queue on <code>m.mu</code>. Giving each core its own instance restores linear scaling—<strong>3.2× on 4 physical cores</strong>, matching CGO's own scaling efficiency while staying <code>CGO_ENABLED=0</code> (at the cost of paying the ~207 ms <code>Init</code> per pooled instance at startup).</p>
+<h2 id="whatitradedforcgo_enabled0">What I Traded for <code>CGO_ENABLED=0</code></h2>
+<p>This isn't zero-copy, and a shared <code>MiniSEED</code> instance serializes calls to its module. I wouldn't infer native performance from the fact that the same C code is running. What I get in return is quite specific: the application builds without a target C compiler, libmseed still does the format work, and the Go caller doesn't have to remember who owns a C pointer.</p>
+<p>If you want to follow one record through the boundary, start with <a href="https://github.com/bclswl0827/mseedio-wasm/blob/13ab26e/example/parse/main.go"><code>example/parse</code></a> and then read <code>parseRecordLocked</code>. The example fits on a screen precisely because the pointer bookkeeping doesn't have to.</p>]]></content:encoded>
+        </item>
         <item>
             <title><![CDATA[No C, No Python, No Problem: Writing a SeisComP Plugin in Pure Go]]></title>
             <link>https://n0w0n.com/post/seiscomp_plugin_impl_in_go</link>
@@ -373,11 +765,11 @@ func (m *MiniSeedData) EncodeChunk(sequenceNumber int) ([][]byte, error) {
 <p>The above covers the core code analysis. For establishing the TCP connection, the main program, and some necessary template files, I have open-sourced everything in the <a href="https://github.com/anyshake/nexus">AnyShake Nexus</a> repository. The code is simple and easy to read, so I won’t go into further detail here.</p>
 <h2 id="testresult">Test Result</h2>
 <p>I configured the AnyShake Nexus plugin as a data source in SeisComP.</p>
-<p><img src="https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/1.png" alt="SeisComP Configuration" /></p>
+<p><img src="/assets/seiscomp_plugin_impl_in_go/1.png" alt="SeisComP Configuration" /></p>
 <p>After starting the SeedLink module and checking the logs, it is clear that the system correctly recognizes the data stream coming from the plugin.</p>
-<p><img src="https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/2.png" alt="SeedLink Module" /></p>
+<p><img src="/assets/seiscomp_plugin_impl_in_go/2.png" alt="SeedLink Module" /></p>
 <p>Opening a terminal and running <code>scrttv</code> shows the real-time waveform from the plugin—mission accomplished.</p>
-<p><img src="https://assets.n0w0n.com/seiscomp_plugin_impl_in_go/3.png" alt="Realtime Waveform" /></p>]]></content:encoded>
+<p><img src="/assets/seiscomp_plugin_impl_in_go/3.png" alt="Realtime Waveform" /></p>]]></content:encoded>
         </item>
         <item>
             <title><![CDATA[The $60,000 Patch: A Newcomer's One-Week Triumph]]></title>
@@ -388,16 +780,16 @@ func (m *MiniSeedData) EncodeChunk(sequenceNumber int) ([][]byte, error) {
 <p>As an application engineer at this company, my responsibilities include building libraries, maintaining product documentation on the wiki, and creating customized demos for various edge computing devices. Just a few days into the role, I learned about a legacy issue with one of the products. Specifically, the RS485 interfaces had a critical flaw that prevented the port from properly switching the data direction.</p>
 <p>The R&amp;D team had previously attempted to address this issue at the application layer by developing a utility tool called <code>rs485_DE</code> using C. This tool would open the original RS485 port (e.g., <code>/dev/ttyAMA2</code>), then create a new virtual serial port, and monitor data on the virtual port. It would then automatically toggle the chip's $\overline{\text{RE}}$ pin based on the data flow direction. However, this approach introduced a new issue: the higher baud rates, the more frequently data loss would occurr. The root cause was the tool's reliance on polling to check the buffers, coupled with the use of the <code>libgpiod</code> library to manipulate GPIOs for flow control, which was too slow to meet the performance requirements.</p>
 <p>Adding to the complexity, the RS485 transceiver chip used in the product was the TPT7487. On this chip, the $\overline{\text{RE}}$ pin is responsible for controlling the chip's mode - either receive or transmit. However, instead of being connected to dedicated DTR pins, the $\overline{\text{RE}}$ pin was wired to several general-purpose GPIO pins on the Compute Module 4 (CM4). Unfortunately, the kernel driver did not configure these GPIOs as DTR pins, further limiting the ability to implement a hardware-based solution for automatic data direction control.</p>
-<p><img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/1.png" alt="The general-purpose GPIO pins to RS485 transceiver chips" />
-<img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/2.png" alt="The RS485 transceiver schematic" /></p>
+<p><img src="/assets/the_60000_usd_patch_is_a_triumph/1.png" alt="The general-purpose GPIO pins to RS485 transceiver chips" />
+<img src="/assets/the_60000_usd_patch_is_a_triumph/2.png" alt="The RS485 transceiver schematic" /></p>
 <p>After thorough discussions and evaluations, the team concluded that replacing all affected products was the only viable solution. Despite the significant cost - an estimated $60,000 - the company prioritized customer satisfaction and product reliability. With no better technical solution available, the recall decision was made to uphold the company's reputation and ensure long-term trust from customers.</p>
 <p>Out of curiosity, I requested the schematic of the product and, after some analysis, I surprisingly discovered what I believed could be a potential software solution to the issues. That marked the beginning of a new chapter in addressing the problem.</p>]]></description>
             <content:encoded><![CDATA[<p>In mid-October, after three rounds of assessments and interviews, I finally get a work from a company that specializing in open-source IoT and embedded development.</p>
 <p>As an application engineer at this company, my responsibilities include building libraries, maintaining product documentation on the wiki, and creating customized demos for various edge computing devices. Just a few days into the role, I learned about a legacy issue with one of the products. Specifically, the RS485 interfaces had a critical flaw that prevented the port from properly switching the data direction.</p>
 <p>The R&amp;D team had previously attempted to address this issue at the application layer by developing a utility tool called <code>rs485_DE</code> using C. This tool would open the original RS485 port (e.g., <code>/dev/ttyAMA2</code>), then create a new virtual serial port, and monitor data on the virtual port. It would then automatically toggle the chip's $\overline{\text{RE}}$ pin based on the data flow direction. However, this approach introduced a new issue: the higher baud rates, the more frequently data loss would occurr. The root cause was the tool's reliance on polling to check the buffers, coupled with the use of the <code>libgpiod</code> library to manipulate GPIOs for flow control, which was too slow to meet the performance requirements.</p>
 <p>Adding to the complexity, the RS485 transceiver chip used in the product was the TPT7487. On this chip, the $\overline{\text{RE}}$ pin is responsible for controlling the chip's mode - either receive or transmit. However, instead of being connected to dedicated DTR pins, the $\overline{\text{RE}}$ pin was wired to several general-purpose GPIO pins on the Compute Module 4 (CM4). Unfortunately, the kernel driver did not configure these GPIOs as DTR pins, further limiting the ability to implement a hardware-based solution for automatic data direction control.</p>
-<p><img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/1.png" alt="The general-purpose GPIO pins to RS485 transceiver chips" />
-<img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/2.png" alt="The RS485 transceiver schematic" /></p>
+<p><img src="/assets/the_60000_usd_patch_is_a_triumph/1.png" alt="The general-purpose GPIO pins to RS485 transceiver chips" />
+<img src="/assets/the_60000_usd_patch_is_a_triumph/2.png" alt="The RS485 transceiver schematic" /></p>
 <p>After thorough discussions and evaluations, the team concluded that replacing all affected products was the only viable solution. Despite the significant cost - an estimated $60,000 - the company prioritized customer satisfaction and product reliability. With no better technical solution available, the recall decision was made to uphold the company's reputation and ensure long-term trust from customers.</p>
 <p>Out of curiosity, I requested the schematic of the product and, after some analysis, I surprisingly discovered what I believed could be a potential software solution to the issues. That marked the beginning of a new chapter in addressing the problem.</p>
 <h2 id="akernellevelapproachtotheissue">A Kernel-Level Approach to the Issue</h2>
@@ -557,7 +949,7 @@ static void module_end_fn(void) {
 module_init(module_init_fn);
 module_exit(module_end_fn);
 </code></pre>
-<p><img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/3.png" alt="Hook loaded" /></p>
+<p><img src="/assets/the_60000_usd_patch_is_a_triumph/3.png" alt="Hook loaded" /></p>
 <p>Cheers!</p>
 <h2 id="happyhackingwithkprobes">Happy Hacking with Kprobes</h2>
 <p>Over the next few days, I broke down the task into smaller steps and gradually implemented the required functionality:</p>
@@ -814,7 +1206,7 @@ module_init(module_init_fn);
 module_exit(module_exit_fn);
 </code></pre>
 <h2 id="theresultandthoughts">The Result and Thoughts</h2>
-<p><img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/4.gif" alt="The Kernel Module Solution" /></p>
+<p><img src="/assets/the_60000_usd_patch_is_a_triumph/4.gif" alt="The Kernel Module Solution" /></p>
 <p>After deploying the module and testing extensively across various baud rates, the issue was successfully resolved. There was no need to replace products or recall shipments, saving the company $60,000 and sparing customers from potential inconvenience. Well, the software-level solution proved efficient, effective, and sustainable.</p>
 <p>This experience reaffirmed the importance of thinking creatively when addressing challenges. Even as a newcomer, I was able to leverage open-source tools and innovative thinking to tackle a seemingly insurmountable problem. It’s a reminder that in technology, persistence and curiosity often yield unexpected and rewarding outcomes.</p>]]></content:encoded>
         </item>
@@ -827,12 +1219,12 @@ module_exit(module_exit_fn);
 <p>Recently I took over a maker-level project that uses the Raspberry Pi and in the project, the Pi needs to continuously poll the level of a certain output from the FPGA at high speed to determine whether the data is "ready". However, as the price of Raspberry Pi rises, I had to consider the affordable alternative, finally I settled on the Orange Pi One, which uses the Allwinner H3 and has a 512 MB of RAM - That's enough for my needs.</p>
 <p>In the original Raspberry Pi implementation for the project, the state of the GPIO pins was obtained directly by accessing the GPIO registers - the memory mapping (mmap), and we know that different SOCs have different internal register sets and addresses, so to port the project to the Allwinner H3, some significant changes in the code were required.</p>
 <p>This article will introduce how I understand the concept of mmap, and how did I analyse the datasheet provided by Allwinner, in the last, I'll provide a complete example of how to use mmap to access GPIO pins in C, Go, and Python.</p>
-<p><img src="https://assets.n0w0n.com/allwinner_h3_memory_mapping/1.jpg" alt="Orange Pi One" /></p>]]></description>
+<p><img src="/assets/allwinner_h3_memory_mapping/1.jpg" alt="Orange Pi One" /></p>]]></description>
             <content:encoded><![CDATA[<p>When it comes to control the GPIO pins on a development board, many of developers have tried to access the GPIO pins from the user space (e.g. The <code>sysfs</code>). But this approach may not perform well because it's not that fast as you may thought - at least it was vividly reflected in one of my recent needs.</p>
 <p>Recently I took over a maker-level project that uses the Raspberry Pi and in the project, the Pi needs to continuously poll the level of a certain output from the FPGA at high speed to determine whether the data is "ready". However, as the price of Raspberry Pi rises, I had to consider the affordable alternative, finally I settled on the Orange Pi One, which uses the Allwinner H3 and has a 512 MB of RAM - That's enough for my needs.</p>
 <p>In the original Raspberry Pi implementation for the project, the state of the GPIO pins was obtained directly by accessing the GPIO registers - the memory mapping (mmap), and we know that different SOCs have different internal register sets and addresses, so to port the project to the Allwinner H3, some significant changes in the code were required.</p>
 <p>This article will introduce how I understand the concept of mmap, and how did I analyse the datasheet provided by Allwinner, in the last, I'll provide a complete example of how to use mmap to access GPIO pins in C, Go, and Python.</p>
-<p><img src="https://assets.n0w0n.com/allwinner_h3_memory_mapping/1.jpg" alt="Orange Pi One" /></p>
+<p><img src="/assets/allwinner_h3_memory_mapping/1.jpg" alt="Orange Pi One" /></p>
 <h2 id="theconceptofmmap">The Concept of MMAP</h2>
 <p>In simple terms, mmap allows a physical memory region to be mapped to the application's virtual memory space. This enables direct manipulation of CPU registers at the application level.</p>
 <p>In conventional development, we typically use the Linux generic sysfs interface to control GPIOs. Through this interface, GPIOs can be configured to output specific signal levels or read external signals input to the GPIO. However, this method is only suitable for scenarios where speed requirements are not stringent. When high-speed GPIO access is required, the sysfs method becomes inefficient. This is because sysfs relies on file I/O operations for GPIO control. Each operation involves accessing the file system and making system calls, which introduces performance overhead.</p>
@@ -1454,8 +1846,8 @@ if __name__ == "__main__":
 </code></pre>
 <h2 id="theconclusion">The Conclusion</h2>
 <p>Last but not least, we have successfully implemented the memory mapping in the Allwinner H3 platform. It works like magic now!</p>
-<p><img src="https://assets.n0w0n.com/allwinner_h3_memory_mapping/2.gif" alt="GPIO_A21 Blinking LED" />
-<img src="https://assets.n0w0n.com/allwinner_h3_memory_mapping/3.png" alt="Read GPIO_A8 Level" /></p>]]></content:encoded>
+<p><img src="/assets/allwinner_h3_memory_mapping/2.gif" alt="GPIO_A21 Blinking LED" />
+<img src="/assets/allwinner_h3_memory_mapping/3.png" alt="Read GPIO_A8 Level" /></p>]]></content:encoded>
         </item>
     </channel>
 </rss>

@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkn0w0n_blog=self.webpackChunkn0w0n_blog||[]).push([[828],{7828:(e,o,n)=>{n.r(o),n.d(o,{default:()=>c});var a=n(3306),s=n(4414);const c=()=>(0,s.jsx)("div",{className:"p-8",children:(0,s.jsx)(a.$,{code:404,heading:"Page Not Found",content:"The page you are looking for does not exist.",action:{onClick:()=>window.history.back(),label:"Go back"}})})}}]);

@@ -11,8 +11,8 @@
 <p>As an application engineer at this company, my responsibilities include building libraries, maintaining product documentation on the wiki, and creating customized demos for various edge computing devices. Just a few days into the role, I learned about a legacy issue with one of the products. Specifically, the RS485 interfaces had a critical flaw that prevented the port from properly switching the data direction.</p>
 <p>The R&amp;D team had previously attempted to address this issue at the application layer by developing a utility tool called <code>rs485_DE</code> using C. This tool would open the original RS485 port (e.g., <code>/dev/ttyAMA2</code>), then create a new virtual serial port, and monitor data on the virtual port. It would then automatically toggle the chip's $\overline{\text{RE}}$ pin based on the data flow direction. However, this approach introduced a new issue: the higher baud rates, the more frequently data loss would occurr. The root cause was the tool's reliance on polling to check the buffers, coupled with the use of the <code>libgpiod</code> library to manipulate GPIOs for flow control, which was too slow to meet the performance requirements.</p>
 <p>Adding to the complexity, the RS485 transceiver chip used in the product was the TPT7487. On this chip, the $\overline{\text{RE}}$ pin is responsible for controlling the chip's mode - either receive or transmit. However, instead of being connected to dedicated DTR pins, the $\overline{\text{RE}}$ pin was wired to several general-purpose GPIO pins on the Compute Module 4 (CM4). Unfortunately, the kernel driver did not configure these GPIOs as DTR pins, further limiting the ability to implement a hardware-based solution for automatic data direction control.</p>
-<p><img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/1.png" alt="The general-purpose GPIO pins to RS485 transceiver chips" />
-<img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/2.png" alt="The RS485 transceiver schematic" /></p>
+<p><img src="/assets/the_60000_usd_patch_is_a_triumph/1.png" alt="The general-purpose GPIO pins to RS485 transceiver chips" />
+<img src="/assets/the_60000_usd_patch_is_a_triumph/2.png" alt="The RS485 transceiver schematic" /></p>
 <p>After thorough discussions and evaluations, the team concluded that replacing all affected products was the only viable solution. Despite the significant cost - an estimated $60,000 - the company prioritized customer satisfaction and product reliability. With no better technical solution available, the recall decision was made to uphold the company's reputation and ensure long-term trust from customers.</p>
 <p>Out of curiosity, I requested the schematic of the product and, after some analysis, I surprisingly discovered what I believed could be a potential software solution to the issues. That marked the beginning of a new chapter in addressing the problem.</p>
 <h2 id="akernellevelapproachtotheissue">A Kernel-Level Approach to the Issue</h2>
@@ -172,7 +172,7 @@ static void module_end_fn(void) {
 module_init(module_init_fn);
 module_exit(module_end_fn);
 </code></pre>
-<p><img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/3.png" alt="Hook loaded" /></p>
+<p><img src="/assets/the_60000_usd_patch_is_a_triumph/3.png" alt="Hook loaded" /></p>
 <p>Cheers!</p>
 <h2 id="happyhackingwithkprobes">Happy Hacking with Kprobes</h2>
 <p>Over the next few days, I broke down the task into smaller steps and gradually implemented the required functionality:</p>
@@ -429,7 +429,7 @@ module_init(module_init_fn);
 module_exit(module_exit_fn);
 </code></pre>
 <h2 id="theresultandthoughts">The Result and Thoughts</h2>
-<p><img src="https://assets.n0w0n.com/the_60000_usd_patch_is_a_triumph/4.gif" alt="The Kernel Module Solution" /></p>
+<p><img src="/assets/the_60000_usd_patch_is_a_triumph/4.gif" alt="The Kernel Module Solution" /></p>
 <p>After deploying the module and testing extensively across various baud rates, the issue was successfully resolved. There was no need to replace products or recall shipments, saving the company $60,000 and sparing customers from potential inconvenience. Well, the software-level solution proved efficient, effective, and sustainable.</p>
 <p>This experience reaffirmed the importance of thinking creatively when addressing challenges. Even as a newcomer, I was able to leverage open-source tools and innovative thinking to tackle a seemingly insurmountable problem. It’s a reminder that in technology, persistence and curiosity often yield unexpected and rewarding outcomes.</p></article>
         </noscript>
